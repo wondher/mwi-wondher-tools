@@ -1,0 +1,156 @@
+{
+  "generatedAt": "2026-01-16T12:12:12.741Z",
+  "session": {
+    "sessionStartTs": 1768565191034,
+    "lastUpdateTs": 1768565532711,
+    "battleId": 2856,
+    "players": [
+      {
+        "name": "ElfKiller",
+        "currentHP": 1371,
+        "maxHP": 1582,
+        "currentMP": 1293,
+        "maxMP": 1858,
+        "combatStyle": ""
+      },
+      {
+        "name": "Guthiix",
+        "currentHP": 835,
+        "maxHP": 1300,
+        "currentMP": 1353,
+        "maxMP": 1628,
+        "combatStyle": ""
+      },
+      {
+        "name": "brianmendes",
+        "currentHP": 857,
+        "maxHP": 1440,
+        "currentMP": 1266,
+        "maxMP": 1718,
+        "combatStyle": ""
+      }
+    ],
+    "monsters": [
+      {
+        "name": "Grizzly Bear",
+        "hrid": "/monsters/grizzly_bear"
+      },
+      {
+        "name": "Grizzly Bear",
+        "hrid": "/monsters/grizzly_bear"
+      },
+      {
+        "name": "Panda",
+        "hrid": "/monsters/panda"
+      }
+    ],
+    "playerDamage": {
+      "Guthiix": 163181,
+      "ElfKiller": 165077,
+      "brianmendes": 163159
+    },
+    "playerDamageTaken": {
+      "brianmendes": 6419,
+      "Guthiix": 5188,
+      "ElfKiller": 5547
+    },
+    "partyDamage": 491417,
+    "partyDamageTaken": 17809,
+    "encountersCompleted": 16,
+    "coinsGained": 54673041,
+    "estimatedValueGained": 56424422,
+    "loot": {
+      "/items/star_fruit_gummy": 16591,
+      "/items/apple_gummy": 11741,
+      "/items/bear_essence": 193989,
+      "/items/burble_tea_leaf": 20826,
+      "/items/dragon_fruit_gummy": 11699,
+      "/items/mooberry": 22839,
+      "/items/orange_gummy": 19329,
+      "/items/plum_gummy": 19195,
+      "/items/sugar": 58687,
+      "/items/beast_hide": 354614,
+      "/items/spaceberry_cake": 13260,
+      "/items/red_tea_leaf": 258969,
+      "/items/spaceberry": 23681,
+      "/items/black_tea_leaf": 81953,
+      "/items/emp_tea_leaf": 123726,
+      "/items/marsberry": 33184,
+      "/items/dragon_fruit": 17117,
+      "/items/egg": 188188,
+      "/items/green_tea_leaf": 86609,
+      "/items/wheat": 88773,
+      "/items/star_fruit": 12242,
+      "/items/lucky_coffee": 9705,
+      "/items/wisdom_coffee": 9705,
+      "/items/super_magic_coffee": 9705,
+      "/items/holy_milk": 170,
+      "/items/peach_gummy": 19299,
+      "/items/crimson_milk": 16145
+    },
+    "unknownValueLoot": {
+      "/items/star_fruit_gummy": 16591,
+      "/items/burble_tea_leaf": 20826,
+      "/items/mooberry": 22839,
+      "/items/plum_gummy": 19195,
+      "/items/beast_hide": 354614,
+      "/items/spaceberry_cake": 13260,
+      "/items/red_tea_leaf": 258969,
+      "/items/spaceberry": 23681,
+      "/items/black_tea_leaf": 81953,
+      "/items/emp_tea_leaf": 123726,
+      "/items/marsberry": 33184,
+      "/items/egg": 188188,
+      "/items/green_tea_leaf": 86609,
+      "/items/wheat": 88773,
+      "/items/star_fruit": 12242,
+      "/items/lucky_coffee": 9705,
+      "/items/wisdom_coffee": 9705,
+      "/items/super_magic_coffee": 9705,
+      "/items/holy_milk": 170,
+      "/items/peach_gummy": 19299,
+      "/items/crimson_milk": 16145
+    },
+    "xpGainedBySkill": {
+      "/skills/magic": 14215.207541406155,
+      "/skills/total_level": 14215.207541406155
+    },
+    "totalExpGained": 28430.41508281231,
+    "totalLevelExpGained": 14215.207541406155,
+    "lastAbilityByPlayer": {
+      "Guthiix": "/abilities/fireball",
+      "ElfKiller": "/abilities/frost_surge",
+      "brianmendes": "/abilities/natures_veil"
+    },
+    "isInCombat": true
+  },
+  "derived": {
+    "durationMs": 341707,
+    "durationHours": 0.0949186111111111,
+    "totalExp": 14215.207541406155,
+    "rates": {
+      "encountersPerHour": 168.56546690585796,
+      "estimatedRevenuePerHour": 594450564.9576977,
+      "coinsPerHour": 575999167.7080072,
+      "expPerHour": 149762.0685238001,
+      "skillExpPerHour": 149762.0685238001
+    },
+    "projections": {
+      "encounters": 168.56546690585796,
+      "estimatedRevenue": 594450564.9576977,
+      "coins": 575999167.7080072,
+      "exp": 149762.0685238001,
+      "skillExp": 149762.0685238001
+    }
+  },
+  "priceTable": {
+    "/items/apple_gummy": 15,
+    "/items/bear_essence": 2,
+    "/items/dragon_fruit": 25,
+    "/items/dragon_fruit_gummy": 20,
+    "/items/orange_gummy": 12,
+    "/items/sugar": 5
+  },
+  "priceTableSource": "fallback",
+  "note": "Valores iniciam após baseline (primeiro snapshot de itens/skills)."
+}
