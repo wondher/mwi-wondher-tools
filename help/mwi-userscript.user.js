@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI Wondher Tools (WS)
 // @namespace    http://github.com/wondher
-// @version      v3.0.0
+// @version      v3.1.0
 // @license      CC-BY-NC-SA-4.0
 // @description  A new type of calculator for MWI - Real-time combat analytics with DPS Meter, Loot Tracker, XP Tracker, Party Overview, and more.
 // @author       Brian Mendes (Wondher)
@@ -568,7 +568,55 @@
     projectionDays: 0,
     minimized: false,
     isInteracting: false,
+    panelWidth: null,
+    panelHeight: null,
   };
+
+  function setLauncherVisible(visible) {
+    const launcher = document.getElementById("mwi-launcher");
+    if (!launcher) return;
+    launcher.style.display = visible ? "flex" : "none";
+  }
+
+  function openPanel() {
+    const container = document.getElementById("mwi-wondher-panel");
+    if (container) {
+      container.style.display = "block";
+      setLauncherVisible(false);
+      render();
+      return;
+    }
+    createPanel();
+    setLauncherVisible(false);
+    render();
+  }
+
+  function createLauncher() {
+    if (document.getElementById("mwi-launcher")) return;
+    const launcher = document.createElement("button");
+    launcher.id = "mwi-launcher";
+    launcher.textContent = "⚙️";
+    launcher.style.cssText = `
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: linear-gradient(135deg, rgba(168,85,247,0.9), rgba(236,72,153,0.9));
+      box-shadow: 0 12px 24px rgba(0,0,0,0.35);
+      color: #0f172a;
+      font-size: 18px;
+      cursor: pointer;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    `;
+    launcher.onclick = () => openPanel();
+    document.body.appendChild(launcher);
+  }
 
   function createPanel() {
     const container = document.createElement("div");
@@ -621,7 +669,11 @@
     const btnClose = document.createElement("button");
     btnClose.textContent = "✕";
     btnClose.style.cssText = buttonCss("danger");
-    btnClose.onclick = () => container.remove();
+    btnClose.onclick = () => {
+      container.style.display = "none";
+      uiState.minimized = false;
+      setLauncherVisible(true);
+    };
 
     headerActions.appendChild(statusDot);
     headerActions.appendChild(btnMin);
@@ -661,9 +713,28 @@
     container.appendChild(tabs);
     container.appendChild(content);
 
+    const resizeHandle = document.createElement("div");
+    resizeHandle.id = "mwi-resize";
+    resizeHandle.style.cssText = `
+      position:absolute;
+      right:6px;
+      bottom:6px;
+      width:14px;
+      height:14px;
+      cursor:se-resize;
+      opacity:0.6;
+      border-right:2px solid rgba(168,85,247,0.8);
+      border-bottom:2px solid rgba(168,85,247,0.8);
+      border-radius:2px;
+    `;
+
+    container.appendChild(resizeHandle);
+
     makeDraggable(container, header);
+    makeResizable(container, resizeHandle);
 
     document.body.appendChild(container);
+    setLauncherVisible(false);
   }
 
   function makeDraggable(container, handle) {
@@ -675,13 +746,86 @@
       offsetX = e.clientX - container.getBoundingClientRect().left;
       offsetY = e.clientY - container.getBoundingClientRect().top;
     });
+    handle.addEventListener("touchstart", (e) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      isDragging = true;
+      const rect = container.getBoundingClientRect();
+      offsetX = touch.clientX - rect.left;
+      offsetY = touch.clientY - rect.top;
+    }, { passive: true });
     window.addEventListener("mousemove", (e) => {
       if (!isDragging) return;
       container.style.left = `${e.clientX - offsetX}px`;
       container.style.top = `${e.clientY - offsetY}px`;
     });
+    window.addEventListener("touchmove", (e) => {
+      if (!isDragging) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      container.style.left = `${touch.clientX - offsetX}px`;
+      container.style.top = `${touch.clientY - offsetY}px`;
+    }, { passive: true });
     window.addEventListener("mouseup", () => {
       isDragging = false;
+    });
+    window.addEventListener("touchend", () => {
+      isDragging = false;
+    });
+  }
+
+  function makeResizable(container, handle) {
+    let isResizing = false;
+    let startX = 0;
+    let startY = 0;
+    let startW = 0;
+    let startH = 0;
+
+    const begin = (clientX, clientY) => {
+      isResizing = true;
+      const rect = container.getBoundingClientRect();
+      startX = clientX;
+      startY = clientY;
+      startW = rect.width;
+      startH = rect.height;
+    };
+
+    handle.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      begin(e.clientX, e.clientY);
+    });
+    handle.addEventListener("touchstart", (e) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      begin(touch.clientX, touch.clientY);
+    }, { passive: true });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isResizing) return;
+      const newW = Math.min(700, Math.max(300, startW + (e.clientX - startX)));
+      const newH = Math.min(900, Math.max(360, startH + (e.clientY - startY)));
+      container.style.width = `${newW}px`;
+      container.style.height = `${newH}px`;
+      uiState.panelWidth = newW;
+      uiState.panelHeight = newH;
+    });
+    window.addEventListener("touchmove", (e) => {
+      if (!isResizing) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const newW = Math.min(700, Math.max(300, startW + (touch.clientX - startX)));
+      const newH = Math.min(900, Math.max(360, startH + (touch.clientY - startY)));
+      container.style.width = `${newW}px`;
+      container.style.height = `${newH}px`;
+      uiState.panelWidth = newW;
+      uiState.panelHeight = newH;
+    }, { passive: true });
+
+    window.addEventListener("mouseup", () => {
+      isResizing = false;
+    });
+    window.addEventListener("touchend", () => {
+      isResizing = false;
     });
   }
 
@@ -750,6 +894,7 @@
     const content = document.getElementById("mwi-content");
     const tabs = document.getElementById("mwi-tabs");
     const statusDot = document.getElementById("mwi-status-dot");
+    const resizeHandle = document.getElementById("mwi-resize");
 
     statusDot.style.background = state.isInCombat ? "#ef4444" : "#64748b";
     statusDot.style.boxShadow = state.isInCombat
@@ -763,10 +908,15 @@
     if (uiState.minimized) {
       tabs.style.display = "none";
       content.style.display = "none";
+      if (resizeHandle) resizeHandle.style.display = "none";
+      container.style.height = "auto";
       return;
     }
     tabs.style.display = "flex";
     content.style.display = "block";
+    if (resizeHandle) resizeHandle.style.display = "block";
+    if (uiState.panelWidth) container.style.width = `${uiState.panelWidth}px`;
+    if (uiState.panelHeight) container.style.height = `${uiState.panelHeight}px`;
 
     Array.from(tabs.children).forEach((btn) => {
       const isActive = btn.dataset.tabId === uiState.currentTab;
@@ -882,9 +1032,25 @@
       const hoursInput = document.getElementById("mwi-hours");
       const daysInput = document.getElementById("mwi-days");
       if (hoursInput) {
-        hoursInput.oninput = (e) => {
+        const updateHours = (e) => {
           uiState.projectionHours = Number(e.target.value);
           updateProjectionUI();
+        };
+        hoursInput.oninput = updateHours;
+        hoursInput.onchange = updateHours;
+        hoursInput.ontouchstart = () => {
+          uiState.isInteracting = true;
+        };
+        hoursInput.ontouchend = () => {
+          uiState.isInteracting = false;
+          render();
+        };
+        hoursInput.onmousedown = () => {
+          uiState.isInteracting = true;
+        };
+        hoursInput.onmouseup = () => {
+          uiState.isInteracting = false;
+          render();
         };
         hoursInput.onpointerdown = () => {
           uiState.isInteracting = true;
@@ -899,9 +1065,25 @@
         };
       }
       if (daysInput) {
-        daysInput.oninput = (e) => {
+        const updateDays = (e) => {
           uiState.projectionDays = Number(e.target.value);
           updateProjectionUI();
+        };
+        daysInput.oninput = updateDays;
+        daysInput.onchange = updateDays;
+        daysInput.ontouchstart = () => {
+          uiState.isInteracting = true;
+        };
+        daysInput.ontouchend = () => {
+          uiState.isInteracting = false;
+          render();
+        };
+        daysInput.onmousedown = () => {
+          uiState.isInteracting = true;
+        };
+        daysInput.onmouseup = () => {
+          uiState.isInteracting = false;
+          render();
         };
         daysInput.onpointerdown = () => {
           uiState.isInteracting = true;
@@ -1284,6 +1466,7 @@
 
   function init() {
     patchWebSocket();
+    createLauncher();
     createPanel();
     loadMarketPrices().finally(() => render());
     startRenderLoop();
