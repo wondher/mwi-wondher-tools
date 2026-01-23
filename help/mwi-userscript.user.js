@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI Wondher Tools (WS)
 // @namespace    https://github.com/wondher/mwi-wondher-tools
-// @version      v3.2.0
+// @version      v3.2.1
 // @license      CC-BY-NC-SA-4.0
 // @description  A new type of calculator for MWI - Real-time combat analytics with DPS Meter, Loot Tracker, XP Tracker, Party Overview, and more.
 // @author       Brian Mendes (Wondher)
@@ -791,7 +791,7 @@
 
         const langToggle = document.createElement("button");
         langToggle.id = "mwi-lang-toggle";
-        langToggle.textContent = uiState.locale === "pt-BR" ? "PT" : "EN";
+        langToggle.textContent = uiState.locale === "pt-BR" ? "PT-BR" : "EN-US";
         langToggle.style.cssText = buttonCss();
         langToggle.title = "Language";
         langToggle.onclick = () => {
@@ -1044,7 +1044,7 @@
         : "0 0 8px #64748b";
 
         if (langToggle) {
-            langToggle.textContent = uiState.locale === "pt-BR" ? "PT" : "EN";
+            langToggle.textContent = uiState.locale === "pt-BR" ? "PT-BR" : "EN-US";
         }
 
         if (uiState.isInteracting) {
@@ -1264,8 +1264,7 @@
         }
 
         if (uiState.currentTab === "dps") {
-            const entries = Object.entries(state.playerDamage || {});
-            if (!entries.length || !state.players || state.players.length === 0) {
+            if (!state.players || state.players.length === 0) {
                 content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">⚔️<div style="margin-top:6px">${t(
                     "waiting_combat"
                 )}</div></div>`;
@@ -1273,10 +1272,11 @@
             }
 
             const durationSec = Math.max(1, durationSeconds);
-            const playerVitals = new Map(state.players.map((p) => [p.name, p]));
-            const players = entries
-            .map(([name, totalDamage]) => {
-                const vitals = playerVitals.get(name) || {};
+            const players = state.players
+            .map((player) => {
+                const name = player.name;
+                const totalDamage = state.playerDamage[name] || 0;
+                const vitals = player || {};
                 const hpPct = vitals.maxHP
                 ? (vitals.currentHP / vitals.maxHP) * 100
                 : 0;
@@ -1296,6 +1296,7 @@
                     maxMP: vitals.maxMP || 0,
                 };
             })
+            .filter((player) => player.maxHP > 0 || player.currentHP > 0)
             .sort((a, b) => b.totalDamage - a.totalDamage);
 
             content.innerHTML = `
@@ -1530,6 +1531,9 @@
               "session"
           )}</div>
                     <div style="display:flex;gap:4px;">
+                        <button id="mwi-locale-toggle" style="font-size:0.55rem;padding:3px 6px;background:rgba(148,163,184,0.15);border:1px solid rgba(148,163,184,0.3);border-radius:4px;color:#e2e8f0;cursor:pointer;">${
+                          uiState.locale === "pt-BR" ? "PT-BR" : "EN-US"
+                        }</button>
                         <button id="mwi-export" style="font-size:0.55rem;padding:3px 6px;background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);border-radius:4px;color:#4ade80;cursor:pointer;">📥</button>
                         <button id="mwi-reset" style="font-size:0.55rem;padding:3px 6px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:4px;color:#f87171;cursor:pointer;">🔄</button>
                     </div>
@@ -1576,10 +1580,17 @@
                 </div>
             `;
 
-          const exportBtn = document.getElementById("mwi-export");
-          const resetBtn = document.getElementById("mwi-reset");
-          if (exportBtn) exportBtn.onclick = exportSession;
-          if (resetBtn) resetBtn.onclick = () => resetSession();
+                    const exportBtn = document.getElementById("mwi-export");
+                    const resetBtn = document.getElementById("mwi-reset");
+                    const localeBtn = document.getElementById("mwi-locale-toggle");
+                    if (exportBtn) exportBtn.onclick = exportSession;
+                    if (resetBtn) resetBtn.onclick = () => resetSession();
+                    if (localeBtn) {
+                        localeBtn.textContent = uiState.locale === "pt-BR" ? "PT-BR" : "EN-US";
+                        localeBtn.onclick = () => {
+                            setLocale(uiState.locale === "pt-BR" ? "en-US" : "pt-BR");
+                        };
+                    }
           return;
       }
     }
