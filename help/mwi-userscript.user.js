@@ -22,15 +22,6 @@
     ? "https://www.milkywayidle.com/game_data/marketplace.json"
     : "https://www.milkywayidlecn.com/game_data/marketplace.json";
 
-  const FALLBACK_PRICE_TABLE = {
-    "/items/apple_gummy": 15,
-    "/items/bear_essence": 2,
-    "/items/dragon_fruit": 25,
-    "/items/dragon_fruit_gummy": 20,
-    "/items/orange_gummy": 12,
-    "/items/sugar": 5,
-  };
-
   const state = {
     sessionStartTs: null,
     lastUpdateTs: null,
@@ -63,9 +54,9 @@
     playerIndexToName: {},
     monsterIndexToName: {},
     inventoryCountsByItemHrid: {},
-    priceTable: { ...FALLBACK_PRICE_TABLE },
+    priceTable: {},
     marketData: null,
-    priceTableSource: "fallback",
+    priceTableSource: "none",
     itemsInitialized: false,
     skillsInitialized: false,
   };
@@ -94,11 +85,26 @@
     return hrid.split("/").pop().replace(/_/g, " ");
   }
 
+  const LOCALE_KEY = "mwi_wondher_locale";
+
+  function getInitialLocale() {
+    try {
+      const stored = localStorage.getItem(LOCALE_KEY);
+      if (stored === "pt-BR" || stored === "en-US") return stored;
+    } catch {
+      // ignore storage errors
+    }
+    const lang = (navigator.language || "en-US").toLowerCase();
+    return lang.startsWith("pt") ? "pt-BR" : "en-US";
+  }
+
+  let currentLocale = getInitialLocale();
+
   function formatNumber(value) {
     const num = Number(value || 0);
-    return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(
-      num
-    );
+    return new Intl.NumberFormat(currentLocale, {
+      maximumFractionDigits: 2,
+    }).format(num);
   }
 
   function formatCompact(value) {
@@ -480,6 +486,10 @@
     const raw = messageEvent?.data;
     if (!raw) return null;
 
+    if (typeof raw === "object" && !(raw instanceof ArrayBuffer) && !(raw instanceof Blob)) {
+      return raw;
+    }
+
     if (typeof raw === "string") {
       try {
         return JSON.parse(raw);
@@ -489,6 +499,15 @@
     }
 
     if (raw instanceof ArrayBuffer) {
+      try {
+        const decoded = new TextDecoder("utf-8").decode(raw);
+        return JSON.parse(decoded);
+      } catch {
+        return null;
+      }
+    }
+
+    if (ArrayBuffer.isView(raw)) {
       try {
         const decoded = new TextDecoder("utf-8").decode(raw);
         return JSON.parse(decoded);
@@ -570,7 +589,115 @@
     isInteracting: false,
     panelWidth: null,
     panelHeight: null,
+    locale: currentLocale,
   };
+
+  const i18n = {
+    "pt-BR": {
+      tabs_rates: "📊 Taxas",
+      tabs_dps: "⚔️ Batalha",
+      tabs_loot: "💰 Loot",
+      tabs_xp: "✨ XP",
+      tabs_session: "📈 Sessão",
+      waiting_ws: "Aguardando WebSocket",
+      waiting_combat: "Aguardando Combate",
+      no_loot: "Nenhum Loot",
+      no_xp: "Nenhum XP",
+      rates_title: "Taxas atuais",
+      projections_title: "Projeções",
+      hours: "Horas",
+      days: "Dias",
+      encounters_per_hour: "Encontros/h",
+      revenue_per_hour: "Receita estim./h",
+      coins_per_hour: "Moedas/h",
+      xp_per_hour: "XP/h",
+      skill_xp_per_hour: "XP Skill/h",
+      encounters: "Encontros",
+      est_revenue: "Receita estim.",
+      coins: "Moedas",
+      xp: "XP",
+      skill_xp: "XP Skill",
+      group: "Grupo",
+      monsters: "Monstros",
+      total_damage_done: "Dano Total Realizado",
+      total_damage_taken: "Dano Total Recebido",
+      resources_obtained: "Recursos Obtidos",
+      inventory: "Inventário",
+      price: "Preço",
+      drop_value: "Valor drop",
+      inventory_value: "Valor inv.",
+      inventory_fee_note: "Inventário (2% taxa)",
+      missing_price_table: "Sem preço na tabela",
+      xp_gains: "Ganhos de XP",
+      session: "Sessão",
+      duration: "Duração",
+      total_damage: "Dano Total",
+      total_taken: "Dano Recebido",
+      total_xp: "XP Total",
+      price_table: "Tabela de preços",
+      drops: "drops",
+    },
+    "en-US": {
+      tabs_rates: "📊 Rates",
+      tabs_dps: "⚔️ Battle",
+      tabs_loot: "💰 Loot",
+      tabs_xp: "✨ XP",
+      tabs_session: "📈 Session",
+      waiting_ws: "Waiting for WebSocket",
+      waiting_combat: "Waiting for Combat",
+      no_loot: "No Loot",
+      no_xp: "No XP",
+      rates_title: "Current rates",
+      projections_title: "Projections",
+      hours: "Hours",
+      days: "Days",
+      encounters_per_hour: "Encounters/h",
+      revenue_per_hour: "Est. revenue/h",
+      coins_per_hour: "Coins/h",
+      xp_per_hour: "XP/h",
+      skill_xp_per_hour: "Skill XP/h",
+      encounters: "Encounters",
+      est_revenue: "Est. revenue",
+      coins: "Coins",
+      xp: "XP",
+      skill_xp: "Skill XP",
+      group: "Party",
+      monsters: "Monsters",
+      total_damage_done: "Total Damage Done",
+      total_damage_taken: "Total Damage Taken",
+      resources_obtained: "Resources Obtained",
+      inventory: "Inventory",
+      price: "Price",
+      drop_value: "Drop value",
+      inventory_value: "Inventory value",
+      inventory_fee_note: "Inventory (2% fee)",
+      missing_price_table: "Missing price in table",
+      xp_gains: "XP Gains",
+      session: "Session",
+      duration: "Duration",
+      total_damage: "Total Damage",
+      total_taken: "Damage Taken",
+      total_xp: "Total XP",
+      price_table: "Price table",
+      drops: "drops",
+    },
+  };
+
+  function t(key) {
+    return (i18n[currentLocale] || i18n["en-US"])[key] || key;
+  }
+
+  function setLocale(locale) {
+    if (locale !== "pt-BR" && locale !== "en-US") return;
+    currentLocale = locale;
+    uiState.locale = locale;
+    try {
+      localStorage.setItem(LOCALE_KEY, locale);
+    } catch {
+      // ignore storage errors
+    }
+    render();
+  }
 
   function setLauncherVisible(visible) {
     const launcher = document.getElementById("mwi-launcher");
@@ -658,6 +785,15 @@
     statusDot.id = "mwi-status-dot";
     statusDot.style.cssText = `width:8px;height:8px;border-radius:50%;background:#64748b;box-shadow:0 0 8px #64748b;`;
 
+    const langToggle = document.createElement("button");
+    langToggle.id = "mwi-lang-toggle";
+    langToggle.textContent = uiState.locale === "pt-BR" ? "PT" : "EN";
+    langToggle.style.cssText = buttonCss();
+    langToggle.title = "Language";
+    langToggle.onclick = () => {
+      setLocale(uiState.locale === "pt-BR" ? "en-US" : "pt-BR");
+    };
+
     const btnMin = document.createElement("button");
     btnMin.textContent = "➖";
     btnMin.style.cssText = buttonCss();
@@ -676,6 +812,7 @@
     };
 
     headerActions.appendChild(statusDot);
+    headerActions.appendChild(langToggle);
     headerActions.appendChild(btnMin);
     headerActions.appendChild(btnClose);
     header.appendChild(title);
@@ -686,11 +823,11 @@
     tabs.style.cssText = `display:flex;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(30,41,59,0.35);`;
 
     const tabList = [
-      { id: "rates", label: "📊 Taxas" },
-      { id: "dps", label: "⚔️ Batalha" },
-      { id: "loot", label: "💰 Loot" },
-      { id: "xp", label: "✨ XP" },
-      { id: "session", label: "📈 Sessão" },
+      { id: "rates", label: t("tabs_rates") },
+      { id: "dps", label: t("tabs_dps") },
+      { id: "loot", label: t("tabs_loot") },
+      { id: "xp", label: t("tabs_xp") },
+      { id: "session", label: t("tabs_session") },
     ];
 
     tabList.forEach((tab) => {
@@ -894,12 +1031,17 @@
     const content = document.getElementById("mwi-content");
     const tabs = document.getElementById("mwi-tabs");
     const statusDot = document.getElementById("mwi-status-dot");
+    const langToggle = document.getElementById("mwi-lang-toggle");
     const resizeHandle = document.getElementById("mwi-resize");
 
     statusDot.style.background = state.isInCombat ? "#ef4444" : "#64748b";
     statusDot.style.boxShadow = state.isInCombat
       ? "0 0 8px #ef4444"
       : "0 0 8px #64748b";
+
+    if (langToggle) {
+      langToggle.textContent = uiState.locale === "pt-BR" ? "PT" : "EN";
+    }
 
     if (uiState.isInteracting) {
       return;
@@ -921,43 +1063,53 @@
     Array.from(tabs.children).forEach((btn) => {
       const isActive = btn.dataset.tabId === uiState.currentTab;
       btn.style.cssText = tabButtonCss(isActive);
+      if (btn.dataset.tabId === "rates") btn.textContent = t("tabs_rates");
+      if (btn.dataset.tabId === "dps") btn.textContent = t("tabs_dps");
+      if (btn.dataset.tabId === "loot") btn.textContent = t("tabs_loot");
+      if (btn.dataset.tabId === "xp") btn.textContent = t("tabs_xp");
+      if (btn.dataset.tabId === "session")
+        btn.textContent = t("tabs_session");
     });
 
     const derived = getDerived();
     const durationSeconds = Math.floor(derived.durationMs / 1000);
 
     if (!state.sessionStartTs && uiState.currentTab !== "session") {
-      content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">📡<div style="margin-top:6px">Aguardando WebSocket</div></div>`;
+      content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">📡<div style="margin-top:6px">${t(
+        "waiting_ws"
+      )}</div></div>`;
       return;
     }
 
     if (uiState.currentTab === "rates") {
       content.innerHTML = `
                 <div style="margin-bottom:12px;">
-                    <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;margin-bottom:6px;">Taxas atuais</div>
+                    <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;margin-bottom:6px;">${t(
+                      "rates_title"
+                    )}</div>
                     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
                         ${statCard(
-                          "Encounters/h",
+                          t("encounters_per_hour"),
                           formatCompact(derived.rates.encountersPerHour),
                           "#ec4899"
                         )}
                         ${statCard(
-                          "Receita estim./h",
+                          t("revenue_per_hour"),
                           formatCompact(derived.rates.estimatedRevenuePerHour),
                           "#22c55e"
                         )}
                         ${statCard(
-                          "Moedas/h",
+                          t("coins_per_hour"),
                           formatCompact(derived.rates.coinsPerHour),
                           "#eab308"
                         )}
                         ${statCard(
-                          "XP/h",
+                          t("xp_per_hour"),
                           formatCompact(derived.rates.expPerHour),
                           "#3b82f6"
                         )}
                         ${statCard(
-                          "XP Skill/h",
+                          t("skill_xp_per_hour"),
                           formatCompact(derived.rates.skillExpPerHour),
                           "#8b5cf6"
                         )}
@@ -965,7 +1117,9 @@
                 </div>
                 <div>
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                        <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;">Projeções</div>
+                        <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;">${t(
+                          "projections_title"
+                        )}</div>
                         <div id="mwi-proj-hours" style="font-size:0.7rem;color:#a855f7;font-weight:600;">${(
                           uiState.projectionHours +
                           uiState.projectionDays * 24
@@ -973,7 +1127,9 @@
                     </div>
                     <div style="margin-bottom:8px;padding:8px;background:rgba(30,41,59,0.4);border-radius:6px;">
                         <div style="margin-bottom:6px;">
-                            <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:#94a3b8;margin-bottom:2px;"><span>Horas</span><span id="mwi-hours-value">${
+                            <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:#94a3b8;margin-bottom:2px;"><span>${t(
+                              "hours"
+                            )}</span><span id="mwi-hours-value">${
                               uiState.projectionHours
                             }</span></div>
                             <input id="mwi-hours" type="range" min="0" max="23" value="${
@@ -981,7 +1137,9 @@
                             }" style="width:100%;height:3px;accent-color:#a855f7;" />
                         </div>
                         <div>
-                            <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:#94a3b8;margin-bottom:2px;"><span>Dias</span><span id="mwi-days-value">${
+                            <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:#94a3b8;margin-bottom:2px;"><span>${t(
+                              "days"
+                            )}</span><span id="mwi-days-value">${
                               uiState.projectionDays
                             }</span></div>
                             <input id="mwi-days" type="range" min="0" max="30" value="${
@@ -991,35 +1149,35 @@
                     </div>
                     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
                         ${statCard(
-                          "Encounters",
+                          t("encounters"),
                           `<span id="mwi-proj-encounters">${formatCompact(
                             derived.projections.encounters
                           )}</span>`,
                           "#a855f7"
                         )}
                         ${statCard(
-                          "Receita estim.",
+                          t("est_revenue"),
                           `<span id="mwi-proj-revenue">${formatCompact(
                             derived.projections.estimatedRevenue
                           )}</span>`,
                           "#a855f7"
                         )}
                         ${statCard(
-                          "Moedas",
+                          t("coins"),
                           `<span id="mwi-proj-coins">${formatCompact(
                             derived.projections.coins
                           )}</span>`,
                           "#a855f7"
                         )}
                         ${statCard(
-                          "XP",
+                          t("xp"),
                           `<span id="mwi-proj-exp">${formatCompact(
                             derived.projections.exp
                           )}</span>`,
                           "#a855f7"
                         )}
                         ${statCard(
-                          "XP Skill",
+                          t("skill_xp"),
                           `<span id="mwi-proj-skill">${formatCompact(
                             derived.projections.skillExp
                           )}</span>`,
@@ -1103,7 +1261,9 @@
     if (uiState.currentTab === "dps") {
       const entries = Object.entries(state.playerDamage || {});
       if (!entries.length || !state.players || state.players.length === 0) {
-        content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">⚔️<div style="margin-top:6px">Aguardando Combate</div></div>`;
+        content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">⚔️<div style="margin-top:6px">${t(
+          "waiting_combat"
+        )}</div></div>`;
         return;
       }
 
@@ -1134,7 +1294,9 @@
         .sort((a, b) => b.totalDamage - a.totalDamage);
 
       content.innerHTML = `
-                <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;margin-bottom:10px;">Grupo</div>
+                <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;margin-bottom:10px;">${t(
+                  "group"
+                )}</div>
                 ${players
                   .map(
                     (player, idx) => `
@@ -1170,10 +1332,10 @@
                             }%;height:100%;background:#3b82f6;"></div></div>
                         </div>
                         <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:#94a3b8;">
-                            <span>Dano Total Realizado: ${formatCompact(
+                            <span>${t("total_damage_done")}: ${formatCompact(
                               player.totalDamage
                             )}</span>
-                            <span>Dano Total Recebido: ${formatCompact(
+                            <span>${t("total_damage_taken")}: ${formatCompact(
                               player.damageTaken
                             )}</span>
                         </div>
@@ -1184,7 +1346,9 @@
                 ${
                   state.monsters?.length
                     ? `
-                    <div style="margin-top:12px;font-size:0.65rem;color:#64748b;text-transform:uppercase;">Monstros</div>
+                    <div style="margin-top:12px;font-size:0.65rem;color:#64748b;text-transform:uppercase;">${t(
+                      "monsters"
+                    )}</div>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
                         ${state.monsters
                           .map(
@@ -1208,17 +1372,23 @@
         (a, b) => b[1] - a[1]
       );
       if (lootEntries.length === 0 && !state.coinsGained) {
-        content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">💰<div style="margin-top:6px">Nenhum Loot</div></div>`;
+        content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">💰<div style="margin-top:6px">${t(
+          "no_loot"
+        )}</div></div>`;
         return;
       }
 
       content.innerHTML = `
-                <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;margin-bottom:10px;">Recursos Obtidos</div>
+                <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;margin-bottom:10px;">${t(
+                  "resources_obtained"
+                )}</div>
                 ${
                   state.coinsGained
                     ? `
                     <div style="margin-bottom:8px;padding:8px;background:rgba(234,179,8,0.15);border-radius:6px;border:1px solid rgba(234,179,8,0.3);display:flex;justify-content:space-between;align-items:center;">
-                        <span style="font-size:0.8rem;color:#facc15;font-weight:bold;">🪙 Coins</span>
+                        <span style="font-size:0.8rem;color:#facc15;font-weight:bold;">🪙 ${t(
+                          "coins"
+                        )}</span>
                         <span style="font-size:0.9rem;color:#facc15;font-weight:bold;">${formatCompact(
                           state.coinsGained
                         )}</span>
@@ -1244,24 +1414,24 @@
                                     )}">${formatHrid(item)}</span>
                                     <span style="font-size:0.7rem;color:#a855f7;font-weight:600;">${formatNumber(
                                       count
-                                    )} drops</span>
+                                    )} ${t("drops")}</span>
                                 </div>
                                 <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:#94a3b8;">
-                                    <span>Inventário: ${formatNumber(
+                                    <span>${t("inventory")}: ${formatNumber(
                                       inventoryCount
                                     )}</span>
-                                    <span>Preço: ${
+                                    <span>${t("price")}: ${
                                       price ? formatCompact(price) : "—"
                                     }</span>
                                 </div>
                                 <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:#94a3b8;">
-                                    <span>Valor drop: ${
+                                    <span>${t("drop_value")}: ${
                                       price ? formatCompact(lootValue) : "—"
                                     }</span>
 
                                 </div>
                                 <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:#94a3b8;">
-                                     <span>Valor inv.: ${
+                                     <span>${t("inventory_value")}: ${
                                        price
                                          ? formatCompact(inventoryValue)
                                          : "—"
@@ -1269,7 +1439,9 @@
 
                                 </div>
 
-                                <div style="font-size:0.55rem;color:#64748b;">Inventário (2% taxa)</div>
+                                <div style="font-size:0.55rem;color:#64748b;">${t(
+                                  "inventory_fee_note"
+                                )}</div>
                             </div>
                         `;
                       })
@@ -1279,7 +1451,9 @@
                   unknownEntries.length
                     ? `
                     <div style="margin-top:10px;">
-                        <div style="font-size:0.6rem;color:#f59e0b;margin-bottom:6px;">Sem preço na tabela</div>
+                        <div style="font-size:0.6rem;color:#f59e0b;margin-bottom:6px;">${t(
+                          "missing_price_table"
+                        )}</div>
                         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
                             ${unknownEntries
                               .map(
@@ -1309,12 +1483,16 @@
         ([skill]) => skill !== "/skills/total_level"
       );
       if (!skillEntries.length) {
-        content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">✨<div style="margin-top:6px">Nenhum XP</div></div>`;
+        content.innerHTML = `<div style="text-align:center;padding:20px 12px;color:#64748b;background:rgba(30,41,59,0.3);border-radius:8px;border:1px dashed rgba(100,116,139,0.2);">✨<div style="margin-top:6px">${t(
+          "no_xp"
+        )}</div></div>`;
         return;
       }
       const xp = skillEntries.sort((a, b) => b[1] - a[1]);
       content.innerHTML = `
-                <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;margin-bottom:10px;">Ganhos de XP</div>
+                <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;margin-bottom:10px;">${t(
+                  "xp_gains"
+                )}</div>
                 <div style="display:flex;flex-direction:column;gap:6px;">
                     ${xp
                       .map(
@@ -1324,13 +1502,13 @@
                                 <span style="font-size:0.75rem;font-weight:600;color:#e2e8f0;">${formatHrid(
                                   skill
                                 )}</span>
-                                <span style="font-size:0.75rem;font-weight:600;color:#3b82f6;">${formatNumber(
+                                <span style="font-size:0.75rem;font-weight:600;color:#3b82f6;">${formatCompact(
                                   amount
                                 )} XP</span>
                             </div>
-                            <div style="font-size:0.6rem;color:#64748b;text-align:right;">${formatNumber(
+                            <div style="font-size:0.6rem;color:#64748b;text-align:right;">${formatCompact(
                               amount / Math.max(0.001, derived.durationHours)
-                            )} XP/h</div>
+                            )} ${t("xp_per_hour")}</div>
                         </div>
                     `
                       )
@@ -1343,7 +1521,9 @@
     if (uiState.currentTab === "session") {
       content.innerHTML = `
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                    <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;">Sessão</div>
+                    <div style="font-size:0.65rem;color:#64748b;text-transform:uppercase;">${t(
+                      "session"
+                    )}</div>
                     <div style="display:flex;gap:4px;">
                         <button id="mwi-export" style="font-size:0.55rem;padding:3px 6px;background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);border-radius:4px;color:#4ade80;cursor:pointer;">📥</button>
                         <button id="mwi-reset" style="font-size:0.55rem;padding:3px 6px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:4px;color:#f87171;cursor:pointer;">🔄</button>
@@ -1351,43 +1531,43 @@
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
                     ${statCard(
-                      "Duração",
+                      t("duration"),
                       formatDuration(durationSeconds),
                       "#a855f7"
                     )}
                     ${statCard(
-                      "Encounters",
+                      t("encounters"),
                       formatNumber(state.encountersCompleted || 0),
                       "#ec4899"
                     )}
                     ${statCard(
-                      "Dano Total",
+                      t("total_damage"),
                       formatCompact(state.partyDamage || 0),
                       "#f87171"
                     )}
                     ${statCard(
-                      "Dano Recebido",
+                      t("total_taken"),
                       formatCompact(state.partyDamageTaken || 0),
                       "#f59e0b"
                     )}
                     ${statCard(
-                      "Moedas",
+                      t("coins"),
                       formatCompact(state.coinsGained || 0),
                       "#eab308"
                     )}
                     ${statCard(
-                      "XP Total",
+                      t("total_xp"),
                       formatCompact(derived.totalExp),
                       "#3b82f6"
                     )}
                     ${statCard(
-                      "Receita estim.",
+                      t("est_revenue"),
                       formatCompact(state.estimatedValueGained || 0),
                       "#22c55e"
                     )}
                 </div>
                 <div style="margin-top:10px;font-size:0.6rem;color:#94a3b8;">
-                    Tabela de preços: ${internal.priceTableSource}
+                    ${t("price_table")}: ${internal.priceTableSource}
                 </div>
             `;
 
