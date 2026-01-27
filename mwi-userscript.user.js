@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MWI Wondher Tools (WS)
 // @namespace    https://github.com/wondher/mwi-wondher-tools
-// @version      v3.2.5
+// @version      v4.0.0
 // @license      CC-BY-NC-SA-4.0
 // @description  A new type of calculator for MWI - Real-time combat analytics with DPS Meter, Loot Tracker, XP Tracker, Party Overview, and more.
 // @author       Brian Mendes (Wondher)
@@ -24,8 +24,26 @@
     if (pageWindow.__mwiWondherInjected) return;
     pageWindow.__mwiWondherInjected = true;
 
-    const SCRIPT_VERSION = "v3.2.5";
+    const SCRIPT_VERSION = "v4.0.0";
     const SCRIPT_CHANGELOG = [
+        {
+            version: "v4.0.0",
+            date: "2026-01-27",
+            items: {
+                "pt-BR": [
+                    "Atualizações automáticas com permissão do usuário",
+                    "Novidades via releases do GitHub",
+                    "Hook WebSocket mais seguro (sandbox compatível)",
+                    "Correções de inicialização da UI",
+                ],
+                "en-US": [
+                    "User-approved automatic updates",
+                    "What’s New from GitHub releases",
+                    "Safer WebSocket hook (sandbox compatible)",
+                    "UI initialization fixes",
+                ],
+            },
+        },
         {
             version: "v3.2.5",
             date: "2026-01-27",

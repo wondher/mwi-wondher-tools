@@ -24,7 +24,13 @@ execSync(`git tag -fa ${tag} -m "MWI Wondher Tools (WS) ${tag}"`, { stdio: "inhe
 execSync("git push origin main", { stdio: "inherit" });
 execSync(`git push --force origin ${tag}`, { stdio: "inherit" });
 
-const body = process.env.RELEASE_NOTES || "";
+const notesPath = path.join(root, "release", "notes.md");
+if (!fs.existsSync(notesPath)) {
+  console.error("release/notes.md not found.");
+  process.exit(1);
+}
+
+const body = fs.readFileSync(notesPath, "utf8").trim() || process.env.RELEASE_NOTES || "";
 const payload = {
   tag_name: tag,
   name: tag,
