@@ -13,6 +13,7 @@
 // @grant        GM_xmlhttpRequest
 // @connect      greasyfork.org
 // @connect      api.greasyfork.org
+// @connect      api.github.com
 // ==/UserScript==
 
 (function () {
@@ -56,6 +57,8 @@
     const UPDATE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
     const GREASYFORK_API_URL =
         "https://api.greasyfork.org/en/scripts/562788-mwi-wondher-tools-ws.json";
+    const GITHUB_REPO = "wondher/mwi-wondher-tools";
+    const GITHUB_RELEASES_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=5`;
 
     const MARKET_API_URL = window.location.href.includes("milkywayidle.com")
     ? "https://www.milkywayidle.com/game_data/marketplace.json"
@@ -190,9 +193,15 @@
         latestVersion: null,
         updateUrl: null,
         infoUrl: null,
-        meta: null,
         hasUpdate: false,
         isChecking: false,
+        error: null,
+    };
+
+    const newsState = {
+        status: "idle",
+        releases: [],
+        isLoading: false,
         error: null,
     };
 
@@ -283,6 +292,42 @@
         });
     }
 
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    async function fetchGithubReleases() {
+        if (newsState.isLoading) return;
+        newsState.isLoading = true;
+        newsState.status = "loading";
+        newsState.error = null;
+        render();
+
+        try {
+            const data = await fetchJson(GITHUB_RELEASES_URL);
+            const releases = Array.isArray(data) ? data : [];
+            newsState.releases = releases.slice(0, 5).map((rel) => ({
+                tag: rel.tag_name || rel.name || "",
+                name: rel.name || rel.tag_name || "",
+                body: rel.body || "",
+                url: rel.html_url || "",
+                publishedAt: rel.published_at || rel.created_at || "",
+            }));
+            newsState.status = newsState.releases.length ? "loaded" : "empty";
+        } catch (err) {
+            newsState.status = "error";
+            newsState.error = err?.message || "error";
+        } finally {
+            newsState.isLoading = false;
+            render();
+        }
+    }
+
     async function checkForUpdates({ manual = false } = {}) {
         if (updateState.isChecking) return;
         if (!updateState.enabled && !manual) return;
@@ -302,7 +347,6 @@
             updateState.latestVersion = data?.version || null;
             updateState.updateUrl = data?.code_url || null;
             updateState.infoUrl = data?.url || null;
-            updateState.meta = data || null;
             updateState.lastCheckedAt = Date.now();
 
             const cmp = compareVersions(updateState.latestVersion, SCRIPT_VERSION);
@@ -882,6 +926,9 @@
             updates_idle: "Não verificado",
             updates_missing_id: "Instale via GreasyFork para ativar",
             news_title: "Novidades",
+            news_loading: "Carregando do GitHub...",
+            news_empty: "Sem releases no GitHub ainda",
+            news_error: "Falha ao carregar do GitHub",
         },
         "en-US": {
             tabs_rates: "📊 Rates",
@@ -941,6 +988,9 @@
             updates_idle: "Not checked",
             updates_missing_id: "Install via GreasyFork to enable",
             news_title: "What’s New",
+            news_loading: "Loading from GitHub...",
+            news_empty: "No GitHub releases yet",
+            news_error: "Failed to load from GitHub",
         },
     };
 
@@ -1278,23 +1328,37 @@
     }
 
     function renderChangelog() {
-        if (updateState.meta) {
-            const updatedAt = updateState.meta.code_updated_at
-                ? new Date(updateState.meta.code_updated_at).toISOString().split("T")[0]
-                : "";
-            return `
-                <div style="margin-bottom:8px;padding:8px;background:rgba(30,41,59,0.4);border-radius:6px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                        <span style="font-size:0.75rem;font-weight:600;color:#e2e8f0;">${
-                          updateState.meta.version || SCRIPT_VERSION
-                        }</span>
-                        <span style="font-size:0.6rem;color:#94a3b8;">${updatedAt}</span>
-                    </div>
-                    <div style="font-size:0.6rem;color:#cbd5f5;">
-                        ${updateState.meta.description || ""}
-                    </div>
-                </div>
-            `;
+        if (newsState.isLoading) {
+            return `<div style="font-size:0.6rem;color:#94a3b8;">${t("news_loading")}</div>`;
+        }
+        if (newsState.status === "error") {
+            return `<div style="font-size:0.6rem;color:#f87171;">${t("news_error")}</div>`;
+        }
+        if (newsState.releases.length) {
+            return newsState.releases
+                .map((rel) => {
+                    const date = rel.publishedAt
+                        ? new Date(rel.publishedAt).toISOString().split("T")[0]
+                        : "";
+                    const body = escapeHtml(rel.body)
+                        .replace(/\r?\n\r?\n/g, "<br><br>")
+                        .replace(/\r?\n/g, "<br>");
+                    return `
+                        <div style="margin-bottom:8px;padding:8px;background:rgba(30,41,59,0.4);border-radius:6px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                                <span style="font-size:0.75rem;font-weight:600;color:#e2e8f0;">${escapeHtml(
+                                    rel.name || rel.tag
+                                )}</span>
+                                <span style="font-size:0.6rem;color:#94a3b8;">${date}</span>
+                            </div>
+                            <div style="font-size:0.6rem;color:#cbd5f5;">${body}</div>
+                        </div>
+                    `;
+                })
+                .join("");
+        }
+        if (newsState.status === "empty") {
+            return `<div style="font-size:0.6rem;color:#94a3b8;">${t("news_empty")}</div>`;
         }
 
         return SCRIPT_CHANGELOG.map((entry) => {
@@ -2025,6 +2089,7 @@
         startRenderLoop();
         startMarketRefresh();
         setTimeout(() => checkForUpdates({ manual: false }), 4000);
+        setTimeout(() => fetchGithubReleases(), 4500);
     }
 
     init();
